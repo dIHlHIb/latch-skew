@@ -77,6 +77,12 @@ In [grid.csv](grid.csv) the first four fields are factors in tenths. A mask othe
 - [energy.py](energy.py) maximizes piecewise quadratics and tests every potential slope at four rate corners. At 401 aF the barrier value 0.8554343055774 exceeds the available 0.85413. Settling takes at most 44,651 fs after 44 ps. The same test at 413 aF fails to exclude contact. The flip there has its own proof.
 - [tabulate.py](tabulate.py) checks coverage, labels, proportional copies, totals and the saved data. The argument from the circuit to these tests, including monotonicity and invariance, is mathematical reasoning. The integer programs are not proof-assistant formalizations.
 
+## Partial Lean proof
+
+Lean **assumes the continuous comparison step** (`ODEstep`) and the integrated energy and settling implications (`EnergyODE`). It checks the integer face tests for all 64 timing masks, the jitter box and the 28 ps order test. It also checks the 9,360-strip calculation at 401 aF. The physical conclusions need the continuous arguments in the paper, including trapping after stimulation. The sampling, lag and sensitivity experiments are outside this proof.
+
+Run `sh check.sh` with Lean 4.19.0 and Python 3. The large computations use `native_decide` and trust `Lean.ofReduceBool`. [STATUS.md](STATUS.md) gives the exact premises, results, omissions and dependencies.
+
 ## Limits
 
 This is a deliberately tuned square-law model with high coupling, ideal prescribed ramps, independent thresholds and no layout or switching correlations. Reducing each link from 413 to 401 aF moves **36 aF per node to shunt**. The sufficient limit need not be optimal. Recheck the model if the total changes. The counts imply no manufacturing failure rate or commercial tool failure.
