@@ -1,0 +1,191 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.9in,top=0.82in,bottom=0.9in]{geometry}
+\usepackage{lmodern,amsmath,booktabs,xcolor}
+\definecolor{ink}{HTML}{133049}
+\definecolor{sea}{HTML}{006B64}
+\definecolor{rust}{HTML}{A0361C}
+\definecolor{pale}{HTML}{D8E0E6}
+\usepackage[colorlinks=true,urlcolor=sea,linkcolor=sea,
+ pdfauthor={dIHlHIb},pdfsubject={Circuit verification. Paper licensed under CC BY 4.0.},
+ pdftitle={A latch benchmark with six independent start times}]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{1em}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\newcommand{\kicker}[2]{\noindent{\sffamily\small\bfseries\color{sea} #1\hfill #2}\par
+\vspace{-7pt}{\color{sea}\rule{\linewidth}{0.6pt}}\par\vspace{1pt}}
+\newcommand{\ttl}[1]{{\sffamily\bfseries\color{ink}\fontsize{17}{20}\selectfont #1\par}}
+\newcommand{\sub}[1]{\par\vspace{4pt}{\color{ink}\sffamily\bfseries\large #1\par}\nobreak}
+\newcommand{\lead}[1]{\textbf{\color{ink}#1}\enspace}
+\newcommand{\hold}{\textcolor{sea}{\textbf{Hold}}}
+\newcommand{\flip}{\textcolor{rust}{\textbf{Flip}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\bad}{\theta_*}
+\newcommand{\ps}{\,\mathrm{ps}}
+\raggedbottom
+\begin{document}
+\kicker{CIRCUIT VERIFICATION \quad / \quad RESEARCH NOTE}{dIHlHIb}
+\ttl{A latch benchmark with six independent start times}
+
+\lead{Abstract.} Interior alignment of aggressor transitions [1,2] and crosstalk-induced latch upset [3,4] are known effects. Our benchmark has six independent start times and four independent thresholds. At 413 aF per link and 2 fF per node, \textbf{all 1,024 vertices and all 10,000 seeded random draws hold, yet an interior point flips}. \textbf{Every point holds} if each link is at most \textbf{401 aF} and the total stays at 2 fF per node.
+
+\lead{Finer sweeps find the flip.} Synchronize the three rises and the three falls. At adverse mismatch, lag steps of 3 or 4 ps from zero catch the flip, while 5 ps steps miss. Two of the four timing corners of the full synchronized windows also flip. The contribution is an integer-checked example and a sufficient bound in the same model.
+
+\sub{The model and the read}
+Two cross-coupled inverters hold $(x,y)=(0,1)$ at 1 V. There is no clock or write path. Each node has 2 fF total, including three links of $c$ aF each to prescribed linear ramps, with the remainder to ground. The bound allows smaller, unequal links with the same total load. Each source stays at its endpoint voltage outside its ramp.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Storage node & Three transitions & Start intervals in ps\\
+\midrule
+$x$ & rise from 0 to 1 in 12 ps & $[0,24],\ [4,28],\ [8,32]$\\
+$y$ & fall from 1 to 0 in 2 ps & $[2,26],\ [6,30],\ [10,34]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Let $z=1-y$. For each progress variable $d\in\{x,z\}$ write $g$ for the other one. With time in ps, each active link contributes $c/(2000T)$ V/ps to its side's total rate $r$ for duration $T$. Set $P(q)=\max(q,0)^2$. The square-law model is
+\[
+ d'=F(d,g)+r,\qquad
+ 200F=K[P(g-a)-P(g+d-1-a)]-R[P(1-g-b)-P(1-g-d-b)] .
+\]
+Use $(K,R,a,b)=(42,56,p_L,n_L)$ for $x$ and $(56,42,n_R,p_R)$ for $z$. This reflects the high node and divides the p and n coefficients $0.42,0.56$ mA/V$^2$ by 2 fF. The four constant threshold magnitudes $\theta=(n_L,p_L,n_R,p_R)$ vary independently from 320 to 380 mV. In mV the adverse vertex is $\bad=(380,320,320,380)$. Use volts in $F$.
+
+At 100 ps, \hold{} means $x,z\leq0.2$ and \flip{} means $x,z\geq0.8$. These are sufficient rail tests. Other reads need a separate verdict. Once all ramps end, each region is invariant.
+
+\sub{Checked results at fixed total capacitance}
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}ll@{}}
+\toprule
+Link & Domain & Read\\
+\midrule
+413 aF & All 64 timing vertices, every $\theta$ (includes all 1,024 joint vertices) & \hold\\
+413 aF & All 10,000 sampled timings, every $\theta$ & \hold\\
+413 aF & Each 10 mV threshold cube on page 4, all timings & \hold\\
+413 aF & Independent box around 16 ps rises and 19 ps falls, below & \flip\\
+411 aF & Exactly those central launches with $\theta=\bad$ & \flip\\
+$\leq401$ aF & All six independent starts and all four thresholds & \hold\\
+\bottomrule
+\end{tabular*}
+
+An interior point has rises at 16 ps, falls at 19 ps and thresholds $(379.5,320.5,320.5,379.5)$ mV. The proof covers independent changes of $\pm25$ fs in each start and $\pm0.5$ mV in each threshold about this point. This gives a set of positive volume.
+
+At 413 aF and those central launches, $y-x$ is at least 36.58 mV for \emph{all} thresholds at 28 ps, when the last ramp ends. At $\bad$ the latch then inverts. The sign alone can mislead. Prior work studies basin shifts under mismatch [5] and reachability under threshold variation [6].
+
+\newpage
+\kicker{LATCH UPSET \quad / \quad TIMING}{02}
+\ttl{Three timing domains give different answers}
+
+At 413 aF, start all rises at 16 ps and all falls at $16+\ell$ ps. The following bands are closed. Gray gaps of 0.25 ps carry no claim. The flip band uses $\bad$. The two hold bands cover every threshold vector.
+
+\begin{center}
+\setlength{\unitlength}{1pt}
+\begin{picture}(410,48)
+\put(5,19){\color{pale}\rule{400pt}{12pt}}
+\put(5,19){\color{sea}\rule{65pt}{12pt}}
+\put(80,19){\color{rust}\rule{105pt}{12pt}}
+\put(195,19){\color{sea}\rule{210pt}{12pt}}
+\put(5,19){\makebox(65,12){\color{white}\sffamily\bfseries\small Hold}}
+\put(80,19){\makebox(105,12){\color{white}\sffamily\bfseries\small Flip at adverse}}
+\put(195,19){\makebox(210,12){\color{white}\sffamily\bfseries\small Hold}}
+\put(5,6){\makebox(0,8){\small 0}}
+\put(70,6){\makebox(0,8){\small 1.625}}
+\put(80,36){\makebox(0,8){\small 1.875}}
+\put(185,36){\makebox(0,8){\small 4.5}}
+\put(195,6){\makebox(0,8){\small 4.75}}
+\put(405,6){\makebox(0,8)[r]{\small 10 ps}}
+\end{picture}
+\end{center}
+
+\lead{Sweep resolution.} A 5 ps sweep at $0,5,10$ misses. A 4 ps sweep from zero hits at 4, a 3 ps one at 3. Including the endpoints of $[0,10]$, any mesh with largest gap at most 2.625 ps hits the certified band. Phase matters above that spacing. For example $0,1.625,4.75,7.875,10$ misses. All 15 other threshold vertices retain across $[0,10]$. Even an exhaustive timing search with a single common threshold misses throughout the original box.
+
+\lead{Full synchronized windows.} In the six-start box, the three early starts on a side are staggered by 4 ps. If instead each side shares one source, the feasible windows intersect to give $[8,24]\times[10,26]$. At adverse mismatch \emph{two timing vertices now flip}, $(8,10)$ and $(24,26)$, both at lag 2. The two crossed corners retain for every $\theta$.
+
+\lead{Restricted windows.} On $[11,16]\times[16,21]$ the corner lags are $5,10,0,5$. All 64 joint vertices hold. At fixed lag, shifting both groups earlier adds time after trapping. Here a fresh 10,000-draw test \emph{does} catch a flip at draw 4,728. The other 9,999 hold. If we replace every sampled threshold vector by $\bad$, 3,342 of the timings fall in the certified flip band.
+
+\sub{Sensitivity to tuning}
+Take every combination of factors 0.7 to 1.3 in steps of 0.1 on total node load, both current coefficients together, every link, and window width (left ends fixed). Omit 147 negative-shunt designs. Grouped tests use rise start 10.2 ps for integer lags 0 through 8 and 8.4 ps for 9 and 10, legal even at the shortest width. The rows below use the largest absolute factor change.
+
+\begin{center}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Change & Designs & Safe & Vertex flips & Coarse catches & Coarse misses & Open\\
+\midrule
+0\% & 1&0&0&0&1&0\\
+10\% &80&30&0&36&8&6\\
+20\% &544&235&70&194&21&24\\
+30\% &1629&799&259&470&33&68\\
+\midrule
+All &2254&1064&329&700&63&98\\
+Distinct ratios &316&152&47&100&3&14\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both coarse columns require retention at all 64 timing vertices for every $\theta$ and a flip at lag 3 for $\bad$. In the first, at least one of 0, 5 or 10 also flips at $\bad$. In the second all three hold for every $\theta$. Thus vertex tests miss an upset in at least 763 designs. Of those, 63 also pass the coarse sweep. Safe requires a whole-box proof. The 98 open designs pass all vertices and all eleven probes but lack a whole-box verdict.
+
+At factors $(1.3,0.7,1.2)$ for load, strength and link, lag 7 at $\bad$ gives neither rail decision. Both node voltages lie strictly between 0.2 and 0.8 V at 100 ps at every width (code I in the data).
+
+All seven widths give the same classes. Common scaling of load, strength and links preserves the equations. Collapsing widths and equal ratios leaves only three certified coarse misses, proportional to $(1,1,1)$, $(12,8,11)$ and $(13,9,12)$ in that order of parameters. These counts describe a grid around a deliberately tuned example.
+
+\newpage
+\kicker{LATCH UPSET \quad / \quad PROOF}{03}
+\ttl{Certifying the trajectories}
+
+\sub{Comparison at a boundary}
+The field is locally Lipschitz between input knots. At $d=0$ the cell term is nonnegative. At $d\geq1$ it is nonpositive. Hence $0\leq d\leq1+\int r$ and there is a unique continuous solution through all knots. There is no clipping. Since $P'$ is nondecreasing, $F$ decreases weakly with its own argument everywhere. For $0\leq d\leq1$, $F$ increases weakly with $g$ and $b$ and decreases weakly with $a$. Indeed the drive is a difference of squares with argument gap $1-d$, and the restoring channel has gap $d$.
+
+After stimulation, on the upper faces of the hold region the drive vanishes and restoration is strict. On the lower faces of the flip region restoration vanishes and the drive is strict, even if the other coordinate exceeds 1. In each region the remaining channel drives its own node toward its assigned rail. Its magnitude is bounded away from zero on bounded subsets separated from that rail. Thus both regions trap the read forever and imply convergence.
+
+\lead{Machine test.} On a step of length $1/m$, take two straight lines with endpoint pairs $u,v$ in progress coordinates, starting from the previous bounds. To certify upper bounds, check both lines lie in $[0,1]$ and for $j\ne i$ require
+\[
+ m(v_i-u_i)> F_i\big(\min(u_i,v_i),\max(u_j,v_j)\big)+r_i^+ .
+\]
+Use the maximizing thresholds and a rate upper bound. For lower bounds require the reversed strict inequality with maximum own endpoint, minimum other endpoint raised to at least zero, minimizing thresholds and a rate lower bound. Cap lower lines at 1 by checking their endpoints. Negative lower endpoints may be raised to zero at joins.
+
+At any first contact, the true own level is in $[0,1]$. First bound the gate and thresholds there, then use own monotonicity. The strict inequality forces the gap to increase, contradicting first contact from inside. It also separates initially tight bounds to the right. Split the argument at forcing knots, including those inside steps. This tests every instant. A failed construction is inconclusive. Accept a trapping decision only after all real ramps by 100 ps. The order test stops at 28 ps and subtracts both upper bounds from 1. Code I requires both lower bounds above 0.2 and both upper bounds below 0.8 at 100 ps.
+
+\sub{Three ways to bound the inputs}
+\lead{Independent jitter.} Let $A^+$ and $A$ be early and actual cumulative injection, and compare $D=d+A^+-A$ from below. Its rate uses the early forcing and the true cell current. Per link $0\leq A^+-A\leq 0.05c/(2000T)$ between earliest start and latest end and is zero elsewhere. At contact $0\leq d_i\leq D_i\leq1$. Subtract the summed gap bounds from the other lower line before raising it to zero. Use $D_i$ for the own upper argument. At completion $D=d$. The code proves inversion by 86.025 ps.
+
+\lead{Lag interval $[a,b]$.} Translate the fast start to $16+b$. The slow interval now ranges from $[16,28]$ to $[16+b-a,28+b-a]$. Use the union for retention and intersection for inversion. Start lower bounds at zero by nonnegativity. Wait through the union, and shift back to an earlier or equal physical time. Closed bisections cover each claimed band. Four upper tests moving one adverse threshold to its opposite endpoint cover the other 15 vertices by monotonicity.
+
+\lead{Sampling.} Restart MT19937 at seed 8706 per experiment. Scale each consecutive 32-bit word by $2^{-32}$ and map linearly from the lower endpoint. Take four thresholds then six or two starts in the listed order. Expand activations outward to grid ticks for upper tests and shrink inward for lower ones. For six starts discard threshold words after consuming them and prove the entire threshold box. For two starts round thresholds outward in the tested direction in units of $10^{-11}$ V.
+
+\lead{Arithmetic.} With voltage scale $B=10^{11}$ and load, strength and link factors $L/10,S/10,C/10$, multiply the slope test by $24000LB^2$. This gives $24000LBm$ times the integer endpoint difference on the left. The right has $120S$ times the expression for $200F$ evaluated on integer arguments, plus $413CB^2$ per active slow link or six times that per fast link. Substitute 411 for the smaller witness. Only a full pass with both strict inequalities and no further endpoint changes accepts a step.
+
+\newpage
+\kicker{LATCH UPSET \quad / \quad PROOF AND LIMITS}{04}
+\ttl{A sufficient bound without a timing grid}
+
+Let $s=x+z$ and $u,v$ be the slow and fast forcing rates. Before $s$ first reaches 0.936 the drive subtractions vanish. Substitution of $\bad$ gives
+\[
+ 200(s'-u-v)\leq 56P(x-.32)+42P(z-.32)-42P(.62-x)-56P(.62-z)+98P(.62-s).
+\]
+On each strip $s\in[l,h]$ of width $1/N$, $N=10^4$, increase $z$ to $h-x$ in the first four terms and replace $s$ by $l$ in the last. Maximize over $0\leq x\leq h$. Split at every argument zero. For each quadratic $At^2+2Bt+C$ check endpoints and any interior concave maximum $C-B^2/A$. Round maxima up in units of $1/N^2$. For $h\leq.32$ use also that drive vanishes. Negating and dividing by 200 gives a strip loss $d$ such that $s'\leq u+v-d$.
+
+With each link at most 401 aF, set $Q=3(401)/2000$. The inputs integrate to at most $Q$ each and satisfy $0\le u\le Q/12,\ 0\le v\le Q/2$. Construct continuous piecewise linear $H$ from $H(0)=0$. In each strip use a positive slope in units of $10^{-9}$ satisfying
+\[
+                 H'(u+v-d)\leq 0.42u+v .
+\]
+At corners with $u+v>d$ take the smallest ratio $(0.42u+v)/(u+v-d)$, round down and check all four corners. Affinity suffices. The code verifies $d\ge0$ throughout. Integrate along the absolutely continuous trajectory. On a strip boundary $s'=0$ almost everywhere on its level set. A first hit is impossible since
+\[
+             H(.936)=.8554343055774>1.42Q=.85413 .
+\]
+After 44 ps the forcing is zero. Every strip above .2 has positive loss. Summing $1/(Nd)$ rounded up per strip to femtoseconds gives 44,651 fs. Both progress coordinates are at most .2 by 88.651 ps.
+
+\lead{Other bounds.} For each common interval $[t,t+10]$ mV, $t=320,330,\ldots,370$, allow all four thresholds independently in it. Substitute $(t+10,t,t,t+10)$ and keep separate corrections $56P(1-n_L-s)+42P(1-p_R-s)$ with thresholds in volts. The same test at 413 aF reaches a sufficient barrier at .975 in every cube. On the design grid scale the cell term by strength/load and each rate by link/load relative to baseline. Test successive strip ends through .936. At the first sufficient one add the settling bound to $20+24w$ ps, the last possible edge for width factor $w$. Require a sum at most 100 ps.
+
+\sub{Limits and reproducibility}
+The heavy coupling (61.95\%) and ideal square law are intentional. Reducing 413 to 401 aF replaces 36 aF per node by shunt. The bound assumes fixed total capacitance. No optimality, extracted technology, legal switching correlations, yield or signoff-tool failure is inferred. Run \code{sh reproduce.sh}. Calculus and model transcription require reasoning. Integer comparisons rely on Python, C++ with signed 128-bit products and the specified generator.
+
+{\small The proofs, programs and text were produced with heavy use of AI systems. Independent AI reviews re-derived the proofs and checked the main results, perturbations, restricted windows and retention bound with separate code. No human expert or journal has reviewed this work. The paper and data use CC BY 4.0 and the code uses MIT.}
+
+\sub{Prior work and references}
+{\small
+[1] Gross et al., \href{https://www.cecs.uci.edu/~papers/compendium94-03/papers/1998/iccad98/pdffiles/05a_1.pdf}{Determination of Worst-Case Aggressor Alignment for Delay Calculation}, ICCAD 1998, Sec.~7.2.\par
+[2] Chen and Marek-Sadowska, \href{https://cecs.uci.edu/~papers/compendium94-03/papers/2000/ispd00/pdffiles/3_2.pdf}{Aggressor Alignment for Worst-Case Coupling Noise}, ISPD 2000, Fig.~2 and Sec.~4.\par
+[3] Shepard et al., \href{https://bioee.ee.columbia.edu/wp-content/uploads/2017/04/48.pdf}{Harmony: Static Noise Analysis of Deep Submicron Digital Integrated Circuits}, TCAD 1999.\par
+[4] Nazarian et al., \href{https://www.mpedram.com/Papers/csm-comb-seq-circuits-tvlsi.pdf}{Accurate Timing and Noise Analysis of Combinational and Sequential Logic Cells Using Current Source Modeling}, Fig.~20 (crosstalk at the D input).\par
+[5] Dong et al., \href{https://www.cecs.uci.edu/~papers/iccad08/PDFs/Papers/05C.1.pdf}{SRAM Dynamic Stability: Theory, Variability and Analysis}, ICCAD 2008.\par
+[6] Song et al., \href{https://mason.gmu.edu/~spudukot/Files/TCAD14.pdf}{Reachability-Based Robustness Verification and Optimization of SRAM Dynamic Stability Under Process Variations}, TCAD 2014.\par}
+\end{document}
