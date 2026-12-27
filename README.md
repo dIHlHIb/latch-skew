@@ -73,20 +73,28 @@ In [grid.csv](grid.csv) the first four fields are factors in tenths. A mask othe
 
 ## What the checks establish
 
-- [faces.cpp](faces.cpp) constructs one-sided lines. Each accepted step passes strict integer inequalities over the full time slab. It also tests reversed verdicts at known points. Proof times vary with slack and are upper bounds.
+- [faces.cpp](faces.cpp) constructs one-sided lines. Each accepted step passes strict integer inequalities over the full time slab. It also tests reversed verdicts at known points. The reported deadlines vary with slack and bound the time to reach a decision in the circuit. Step counts do not measure program runtime.
 - [energy.py](energy.py) maximizes piecewise quadratics and tests every potential slope at four rate corners. At 401 aF the barrier value 0.8554343055774 exceeds the available 0.85413. Settling takes at most 44,651 fs after 44 ps. The same test at 413 aF fails to exclude contact. The flip there has its own proof.
-- [tabulate.py](tabulate.py) checks coverage, labels, proportional copies, totals and the saved data. The argument from the circuit to these tests, including monotonicity and invariance, is mathematical reasoning. The integer programs are not proof-assistant formalizations.
+- [tabulate.py](tabulate.py) checks coverage, labels, proportional copies, totals and the saved data. These integer programs run separately from the Lean proofs.
 
-## Partial Lean proof
+## Lean proof of the four main cases
 
-Lean **assumes the continuous comparison step** (`ODEstep`) and the integrated energy and settling implications (`EnergyODE`). It checks the integer face tests for all 64 timing masks, the jitter box and the 28 ps order test. It also checks the 9,360-strip calculation at 401 aF. The physical conclusions need the continuous arguments in the paper, including trapping after stimulation. The sampling, lag and sensitivity experiments are outside this proof.
+[`Latch.continuousBenchmark`](lean/ContinuousRead.lean) proves existence and the decision for **every continuous solution in the integral-equation model**, at 100 ps and at every later represented real time. The progress coordinates are x and z = 1−y. Each equals its cumulative ramp injection plus the integral of the square-law field, defined by **uniform left sums** on refining time grids. A solution here is a uniformly Cauchy sequence of grid arrays with both progress values in [0,2] V, a range that is part of the definition. The proof uses the fixed 2 fF total at each node.
 
-Run `sh check.sh` with Lean 4.19.0 and Python 3. The large computations use `native_decide` and trust `Lean.ofReduceBool`. [STATUS.md](STATUS.md) gives the exact premises, results, omissions and dependencies.
+- At 413 aF per link, all 64 six-start timing masks and all 10,000 seeded six-start vectors hold for **every** threshold vector in [320,380]⁴ mV.
+- At 413 aF, the independent ±0.025 ps timing box and the four closed threshold intervals specified above give a flip, including the interior example.
+- With each of the six links independently in [0,401] aF, all starts and thresholds in the full box hold. The settling bound is 88.651 ps.
+
+The paper leaves calculus and model transcription to the reader. Lean now derives comparison, trapping and the strip argument for these integral-equation results. A separate result on the aligned grids proves the 28 ps lead and, at adverse mismatch, inversion at 100 ps on the same solution. Equivalence to the classical differential equation, uniqueness across unrelated grid selections, and equivalence to the replay programs remain open. **The secondary experiments are outside the proof**, including 411 aF, the common threshold bins, synchronized corners and lag sweeps, restricted windows and sampling, and the sensitivity grid. See [STATUS.md](STATUS.md) for the theorem names, deadlines and assumptions.
+
+Run `sh check.sh` with Python 3 and Lean 4.19.0 (Std). Put `lean` on PATH or set `LEAN` to the executable. This builds all 200 modules from scratch in a temporary directory and compares 394 reports with [lean/AXIOMS.txt](lean/AXIOMS.txt). No proof uses native evaluation.
+
+One full clean build at the default `JOBS=1` took about **21 minutes 24 seconds** of wall time and reached **1.49 GiB** maximum resident set size. Set `JOBS` to a positive integer to build independent modules concurrently, for example `JOBS=2 sh check.sh`. Concurrent builds can use more memory.
 
 ## Limits
 
 This is a deliberately tuned square-law model with high coupling, ideal prescribed ramps, independent thresholds and no layout or switching correlations. Reducing each link from 413 to 401 aF moves **36 aF per node to shunt**. The sufficient limit need not be optimal. Recheck the model if the total changes. The counts imply no manufacturing failure rate or commercial tool failure.
 
-Proofs, programs and text were produced with heavy use of AI systems. Independent AI reviews re-derived the proofs and used separate code to check the main results, perturbations, restricted-window experiment and retention bound. No human expert or journal has reviewed this work.
+Proofs, programs and text were written with heavy use of AI systems. For the original paper, independent AI reviews re-derived the proofs and used separate code to check the main results, perturbations, restricted-window experiment and retention bound. An independent AI reader compared the added Lean statements with the text. No human expert or journal has reviewed this work.
 
 Code is under MIT. Text and data are under CC BY 4.0. See [LICENSE](LICENSE) and [CITATION.cff](CITATION.cff).
