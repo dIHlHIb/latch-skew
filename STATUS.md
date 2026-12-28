@@ -1,6 +1,6 @@
 # Lean 4.19.0 coverage
 
-**PROVED for the four main cases in the integral-equation model.** [`Latch.continuousBenchmark`](lean/ContinuousRead.lean) constructs continuous solutions and gives the result for every such solution. The [paper](paper.pdf) is unchanged. Its final note about reliance on calculus and program arithmetic predates the proofs of comparison, persistence, the six-start sample and the capped-link bound by uniform left sums. The secondary experiments remain outside Lean.
+**PROVED for the four main cases in the integral-equation model.** [`Latch.continuousBenchmark`](lean/ContinuousRead.lean) constructs continuous solutions and gives the result for every such solution. The proof covers comparison, persistence, the six-start sample and the capped-link bound by uniform left sums. The secondary experiments remain outside Lean.
 
 ## Claims and theorems
 
